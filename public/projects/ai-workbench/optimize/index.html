@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihil Pal / AI Workbench — Optimize</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body data-route="optimize">
+
+  <main class="container page-body">
+    <header class="hero">
+      <div>
+        <h1>Copilot Token Optimization &amp; Prompt Guides</h1>
+        <p>Spend fewer tokens per task, follow each vendor's own prompting rules, and ship this site to S3 in one command.</p>
+        <div class="hero-pills">
+          <a class="pill pill-indigo" href="#playbook">A · Token-Saving Playbook</a>
+          <a class="pill pill-indigo" href="#guides">B · Vendor Prompt Guides</a>
+          <a class="pill pill-indigo" href="#s3">C · S3 Hosting &amp; Sync</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section A -->
+    <section id="playbook" aria-labelledby="a-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="a-heading">A · GitHub Copilot &amp; IDE Token-Saving Playbook</h2>
+          <p class="sub">Every chat turn re-sends the system prompt, tool definitions, attached context and thread history. Shrink all four.</p>
+        </div>
+      </div>
+
+      <div class="tactics">
+        <div class="tactic"><h4>Pin <code class="inline-code">openrouter/free</code> as the resting model</h4><p>Add OpenRouter in the model picker (<b>Manage Models</b>) and park idle chats on <code class="inline-code">openrouter/free</code>. Switch up only when the task needs it, then switch back.</p></div>
+        <div class="tactic"><h4>Scope with <code class="inline-code">#file</code> / <code class="inline-code">#selection</code></h4><p>Attach exactly what the task needs instead of <code class="inline-code">@workspace</code>, which pulls in extra retrieved context on every turn.</p></div>
+        <div class="tactic"><h4><kbd>⌘I</kbd> inline diffs over full Agent loops</h4><p>For 5–40 line changes an inline edit is one request with one diff. Agent mode loops through tools and re-reads files.</p></div>
+        <div class="tactic"><h4>Disable unused MCP servers</h4><p>Every enabled server adds its tool definitions to the system prompt on every request. Keep only what the current project needs (trim <code class="inline-code">.vscode/mcp.json</code> or untick tools in the picker).</p></div>
+        <div class="tactic"><h4>Reset stale threads every 6–8 turns</h4><p>History is re-sent each turn, so cost grows with thread length. Start a fresh chat and paste a 5-line summary of decisions so far.</p></div>
+        <div class="tactic"><h4>Cap agent loops</h4><p>Lower <code class="inline-code">chat.agent.maxRequests</code> so a confused agent stops early instead of burning your pool.</p></div>
+        <div class="tactic"><h4>Standing rules go in instructions once</h4><p>Put terse-output and scope rules in <code class="inline-code">.github/copilot-instructions.md</code> instead of repeating them in every prompt. Keep it short — it is sent every time.</p></div>
+        <div class="tactic"><h4>Paste errors, not files</h4><p>Send the exact stack trace plus the failing function. Escalate to the rescue model only after 2 failed attempts.</p></div>
+      </div>
+
+      <div class="two-col">
+        <div class="snip">
+          <div class="snip-head"><span>settings.json (user or workspace)</span><button type="button" class="copy-btn" data-copy-target="snipSettings"><span>Copy</span></button></div>
+<pre id="snipSettings">{
+  // Tab completions are the unlimited part of Copilot Pro - keep them on
+  "github.copilot.enable": {
+    "*": true,
+    "plaintext": false,
+    "markdown": false,
+    "scminput": false
+  },
+  "github.copilot.nextEditSuggestions.enabled": true,
+
+  // Stop runaway agent loops early
+  "chat.agent.maxRequests": 15,
+
+  // Load .github/copilot-instructions.md automatically
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true
+}
+// Setting names change between VS Code releases - if one shows as
+// unknown, search for it in the Settings UI.</pre>
+        </div>
+        <div class="snip">
+          <div class="snip-head"><span>.github/copilot-instructions.md</span><button type="button" class="copy-btn" data-copy-target="snipInstructions"><span>Copy</span></button></div>
+<pre id="snipInstructions"># Copilot instructions
+
+- Be terse. No preamble and no recap of my question.
+- For edits, return unified diffs or changed lines only. Never reprint whole files.
+- Touch at most 3 files per step; ask before going wider.
+- Use only the context I attach (#file / #selection). If you need more, name the file and ask.
+- No new dependencies without asking.
+- Say "UNSURE" instead of guessing. Do not invent APIs.
+- After 2 failed attempts, stop and summarize what was tried in 5 lines.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section B -->
+    <section id="guides" aria-labelledby="b-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="b-heading">B · Official Vendor Prompt Engineering Quick-Reference</h2>
+          <p class="sub">Key rules distilled per vendor, with a link to the source. Vendors revise guidance often — treat the docs as authoritative.</p>
+        </div>
+      </div>
+      <div class="guide-grid">
+        <article class="guide-card">
+          <span class="vendor">OpenAI</span>
+          <h3>OpenAI Prompt Engineering Guide</h3>
+          <ul>
+            <li><b>Instructions first</b>, context after; separate them with clear delimiters.</li>
+            <li>Be specific about <b>format, length and style</b>; show the output shape with an example.</li>
+            <li>Use <b>few-shot examples</b> for pattern tasks and Structured Outputs for strict JSON.</li>
+            <li>Pin a model snapshot and <b>build evals</b> before changing prompts.</li>
+            <li>Reasoning models: keep prompts simple and goal-focused; don't force step-by-step.</li>
+          </ul>
+          <a class="btn btn-sm" href="https://platform.openai.com/docs/guides/prompt-engineering" target="_blank" rel="noopener noreferrer">Open guide ↗</a>
+        </article>
+
+        <article class="guide-card">
+          <span class="vendor">Anthropic</span>
+          <h3>Claude Prompting Best Practices</h3>
+          <ul>
+            <li><b>Be clear and direct</b>; say what the output is for and who reads it.</li>
+            <li>Use <b>multishot examples</b> (3–5) wrapped in tags.</li>
+            <li>Structure with <b>XML tags</b> (&lt;instructions&gt;, &lt;document&gt;, &lt;example&gt;).</li>
+            <li>Give Claude room to think before answering; assign a role in the system prompt.</li>
+            <li>Long inputs: put <b>documents first</b>, the question last.</li>
+          </ul>
+          <a class="btn btn-sm" href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener noreferrer">Open guide ↗</a>
+        </article>
+
+        <article class="guide-card">
+          <span class="vendor">Google</span>
+          <h3>Gemini Prompt Design Strategies</h3>
+          <ul>
+            <li><b>Clear, specific instructions</b>; state the task, constraints and output format.</li>
+            <li>Include <b>few-shot examples</b>; they usually beat long descriptions.</li>
+            <li>Add context up front and put the <b>question at the end</b> for long inputs.</li>
+            <li>Use consistent structure/prefixes (e.g. <b>Input:</b> / <b>Output:</b>) across examples.</li>
+            <li>Iterate: rephrase, reorder, and compare outputs rather than piling on rules.</li>
+          </ul>
+          <a class="btn btn-sm" href="https://ai.google.dev/gemini-api/docs/prompting-strategies" target="_blank" rel="noopener noreferrer">Open guide ↗</a>
+        </article>
+
+        <article class="guide-card">
+          <span class="vendor">DeepSeek</span>
+          <h3>Prompt Library &amp; Reasoning Tips</h3>
+          <ul>
+            <li>Browse the <b>prompt library</b> for tested templates (code, JSON, translation, etc.).</li>
+            <li>Reasoning models: put <b>all instructions in the user message</b>; keep the system prompt minimal.</li>
+            <li>Prefer <b>zero-shot</b> with a precise task; heavy few-shot can hurt reasoning models.</li>
+            <li>Specify the exact output format and acceptance criteria.</li>
+            <li>Check the docs for current recommended temperature settings.</li>
+          </ul>
+          <a class="btn btn-sm" href="https://api-docs.deepseek.com/prompt-library/" target="_blank" rel="noopener noreferrer">Open guide ↗</a>
+        </article>
+
+        <article class="guide-card">
+          <span class="vendor">Groq</span>
+          <h3>Prompting &amp; Fast Inference Docs</h3>
+          <ul>
+            <li><b>Short, direct prompts</b> keep latency low; trim context you don't need.</li>
+            <li>Set <b>max tokens</b> and stream responses for interactive CLI loops.</li>
+            <li>Ask for a fixed <b>output format</b> (JSON/schema) so loops can parse results.</li>
+            <li>Use the smaller model for fast loops; escalate hard problems elsewhere.</li>
+          </ul>
+          <a class="btn btn-sm" href="https://console.groq.com/docs/prompting" target="_blank" rel="noopener noreferrer">Open guide ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section C -->
+    <section id="s3" aria-labelledby="c-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="c-heading">C · S3 Hosting &amp; Sync Checklist</h2>
+          <p class="sub">Run these from inside the <code class="mono">ai-cheatsheet/</code> folder.</p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="fcard">
+          <h4>Before you sync</h4>
+          <ul class="checklist" style="margin-top:10px">
+            <li><span>Bucket → Properties → <b>Static website hosting: enabled</b>, Index document = <code>index.html</code>.</span></li>
+            <li><span>Public read via bucket policy, <b>or</b> front with CloudFront (HTTPS).</span></li>
+            <li><span>CloudFront origin must be the bucket <b>website endpoint</b> so <code>/providers/</code> resolves to <code>/providers/index.html</code>.</span></li>
+            <li><span>Vault &amp; budget data live in <code>localStorage</code> <b>per origin</b> — export the Vault JSON before changing domains.</span></li>
+            <li><span>Local test: <code>python3 -m http.server 8000</code> (or open <code>index.html</code> directly).</span></li>
+          </ul>
+          <h4 style="margin-top:14px">Cache-Control headers</h4>
+          <p><code>assets/*</code> → <code>public, max-age=3600</code><br />
+          <code>*.html</code> → <code>no-cache</code> (always revalidate, so edits show up immediately)</p>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="snip">
+            <div class="snip-head"><span>Sync (exact command)</span><button type="button" class="copy-btn" data-copy-target="snipSync"><span>Copy</span></button></div>
+<pre id="snipSync">aws s3 sync . s3://YOUR-BUCKET --delete</pre>
+          </div>
+          <div class="snip">
+            <div class="snip-head"><span>Sync with Cache-Control headers</span><button type="button" class="copy-btn" data-copy-target="snipSyncHeaders"><span>Copy</span></button></div>
+<pre id="snipSyncHeaders"># assets: 1 hour
+aws s3 sync . s3://YOUR-BUCKET --delete \
+  --exclude "*" --include "assets/*" \
+  --cache-control "public, max-age=3600"
+
+# pages: always revalidate
+aws s3 sync . s3://YOUR-BUCKET --delete \
+  --exclude "assets/*" --exclude ".DS_Store" \
+  --cache-control "no-cache"
+
+# CloudFront only: bust the edge cache
+aws cloudfront create-invalidation \
+  --distribution-id YOUR-DIST-ID --paths "/*"</pre>
+          </div>
+          <p class="help" style="margin:0">Note: <code>--cache-control</code> applies to files that get uploaded. If only headers changed, add <code>--exact-timestamps</code> or re-copy the files with <code>aws s3 cp --recursive</code>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/nav.js"></script>
+  <script src="../assets/router-data.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const UI = window.AIUI;
+      document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+        btn.insertAdjacentHTML('afterbegin', UI.COPY_ICON);
+        btn.addEventListener('click', () => {
+          const pre = document.getElementById(btn.dataset.copyTarget);
+          UI.copyToClipboard(pre.textContent, btn, 'Copied snippet to clipboard');
+        });
+      });
+    });
+  </script>
+</body>
+</html>

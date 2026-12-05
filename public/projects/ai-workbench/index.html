@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihil Pal / AI Workbench — Model Router</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./assets/styles.css" />
+</head>
+<body data-route="router">
+
+  <!-- Guardrail ribbon -->
+  <div class="ribbon">
+    <div class="container ribbon-inner">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" /></svg>
+      <span>
+        <strong>NEVER leave dropdown on Auto</strong>
+        <span class="sep">•</span>Default Park: <code>openrouter/free</code>
+        <span class="sep">•</span>Routing: <b>OpenRouter builds</b> → <b>Groq fast loops</b> → <b>Gemini sees/reads big</b> → <b>Claude / OpenAI direct for deep specs &amp; JSON</b> → <b>Copilot rescues</b> → <b>Ollama for NDA</b>
+        <span class="sep">•</span>Target Budget: <span class="budget">₹7,500/mo</span> (Hard Ceiling: <span class="budget">₹10,000/mo</span>)
+      </span>
+    </div>
+  </div>
+
+  <main class="container page-body">
+
+    <!-- Hero -->
+    <header class="hero">
+      <div>
+        <h1>Task-First AI Model Router</h1>
+        <p>Compare live OpenRouter pricing, context windows &amp; coding benchmarks by workflow</p>
+        <div class="hero-pills">
+          <span id="priceSyncBadge" class="pill pill-green pulse">
+            <span class="dot"></span>
+            <span id="priceSyncText">Syncing OpenRouter Prices...</span>
+          </span>
+          <span id="benchSyncBadge" class="pill pill-indigo">
+            <span class="dot"></span>
+            <span id="benchSyncText">Benchmarks: Baseline (Add OR Key for Live /api/v1/benchmarks)</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button id="refreshAllBtn" type="button" class="btn btn-primary" title="Re-fetch live pricing/context from /api/v1/models and live benchmarks">
+          <svg id="refreshIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          <span>Refresh Live Benchmarks</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Task-First Picks -->
+    <section aria-labelledby="picks-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="picks-heading">Task-First Picks <span id="taskCountLabel" class="count-badge">6 workflows</span></h2>
+          <p class="sub">Pick your workflow, copy the slug, move on.</p>
+        </div>
+        <div class="swap">
+          <div>
+            <div class="swap-label">Auto-Swap Cards to Live #1 Winner</div>
+            <div id="autoSwapSubtext" class="swap-sub">ON • Surfacing top cost-to-benchmark winner</div>
+          </div>
+          <button id="autoSwapToggle" type="button" role="switch" aria-checked="true" class="switch" title="Toggle between Live #1 Cost-to-Benchmark Winner and Pinned Setup">
+            <span class="knob"></span>
+          </button>
+        </div>
+      </div>
+      <div id="taskCardsGrid" class="picks-grid"></div>
+    </section>
+
+    <!-- Model directory -->
+    <section aria-labelledby="directory-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="directory-heading">Compare AI Models <span id="scannerCountBadge" class="count-badge">0 models</span></h2>
+          <p class="sub">Live <code class="mono">/api/v1/models</code> pricing &amp; context merged with coding benchmarks to rank performance per dollar.</p>
+        </div>
+        <div class="toggle-inline">
+          <span>Clean Coding Models Only <small id="cleanHiddenNote"></small></span>
+          <button id="cleanToggle" type="button" role="switch" aria-checked="true" class="switch" title="Hide :batch variants, ~ duplicate aliases, image-only models and OpenRouter meta-routers">
+            <span class="knob"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar attached">
+        <div class="toolbar-row">
+          <div id="tableFilterTabs" class="tabs" role="tablist" aria-label="Filter models"></div>
+        </div>
+        <div class="toolbar-row">
+          <div class="search">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" /></svg>
+            <input id="searchInput" type="text" placeholder="Search models, slugs, vendors...  ( / )" autocomplete="off" aria-label="Search models" />
+            <button id="clearSearchBtn" type="button" class="clear hidden">Clear</button>
+          </div>
+          <div class="select-wrap">
+            <label for="vendorSelect">Vendor</label>
+            <select id="vendorSelect">
+              <option value="all">All Vendors</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="qwen">Qwen</option>
+              <option value="google">Google</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="nvidia">NVIDIA</option>
+              <option value="tencent">Tencent</option>
+            </select>
+          </div>
+          <div class="select-wrap">
+            <label for="sortSelect">Sort</label>
+            <select id="sortSelect">
+              <option value="value_desc">Best Value (Perf/$)</option>
+              <option value="bench_desc">Highest Benchmark Score</option>
+              <option value="cost_asc">Lowest Input Cost</option>
+              <option value="context_desc">Largest Context</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-scroll table-responsive">
+          <table class="sticky-last">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Modality</th>
+                <th class="right" data-sort-col="input">Input $/1M</th>
+                <th class="right" data-sort-col="output">Output $/1M</th>
+                <th data-sort-col="context">Context</th>
+                <th data-sort-col="bench">Benchmark Score</th>
+                <th data-sort-col="value">Value Index (Perf / $)</th>
+                <th>Best For</th>
+                <th class="right">Slug</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span>Blended $/1M = <code>(0.75 × Input) + (0.25 × Output)</code> • Value Index = <code>Score / Blended $/1M</code></span>
+          <span><span id="benchmarkSourceFooter" class="mono">Source: Curated Nov 2026 Baseline + Live OpenRouter Catalog</span> • <a href="https://openrouter.ai/rankings/programming" target="_blank" rel="noopener noreferrer">OpenRouter Programming Rankings ↗</a></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer guardrails -->
+    <footer aria-labelledby="cadence-heading">
+      <div class="section-head">
+        <h2 id="cadence-heading">Guardrails &amp; Monthly Update Checklist</h2>
+      </div>
+      <div class="footer-grid">
+        <div class="fcard">
+          <h4><span class="n">01</span> 1st of Every Month</h4>
+          <p>Hit <b>Refresh Live Benchmarks</b> or check <a href="https://openrouter.ai/rankings/programming" target="_blank" rel="noopener noreferrer">openrouter.ai/rankings/programming</a> to spot new coding value leaders. Reset the budget bar and review the <b>Providers</b> allocations.</p>
+        </div>
+        <div class="fcard alert">
+          <h4><span class="n">02</span> Dec 1, 2026 Price Hike</h4>
+          <p><code>gemini-4-carbon</code> pricing doubled to <code>$4/$20</code> on <b>Dec 1, 2026</b>. Backup only — never routine use. Enforce a <code>₹70/day</code> Gemini cap.</p>
+        </div>
+        <div class="fcard">
+          <h4><span class="n">03</span> openrouter/free Auto-Rotation</h4>
+          <p><code>openrouter/free</code> auto-rotates across the active free models (1,000 req/day), so park idle chats there. Escalate to Copilot Pro <code>claude-sonnet-5.5</code> ONLY after 2 failed attempts.</p>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+  <script src="./assets/nav.js"></script>
+  <script src="./assets/router-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const RD = window.RouterData;
+      const UI = window.AIUI;
+      const { escapeHtml, COPY_ICON } = UI;
+      const { normalizeSlug, formatPricePerM, formatContextLength } = RD;
+
+      const state = {
+        models: [],
+        autoSwapEnabled: true,
+        cleanOnly: true,
+        vendorFilter: 'all',
+        searchQuery: '',
+        tableFilter: 'all',
+        sortBy: 'value_desc'
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // -------------------------------------------------------------
+      // Sync status (hero pills + data rebuild)
+      // -------------------------------------------------------------
+      function rebuildModels() {
+        state.models = RD.buildMergedModels(RD.sync.rawCatalog, RD.sync.liveBenchmarksMap);
+      }
+
+      function updateStatusBadges() {
+        const s = RD.sync;
+        const timeStr = s.lastSyncedAt ? s.lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Now';
+        const dateStr = s.lastSyncedAt ? s.lastSyncedAt.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+
+        if (s.usingLivePrices) {
+          $('priceSyncBadge').className = 'pill pill-green';
+          $('priceSyncText').textContent = `Live OpenRouter Prices Synced: ${dateStr} ${timeStr}`;
+        } else {
+          $('priceSyncBadge').className = 'pill pill-amber';
+          $('priceSyncText').textContent = `Offline Fallback Prices (${timeStr})`;
+        }
+
+        const hasKey = Boolean(RD.getApiKey());
+        const benchFooter = $('benchmarkSourceFooter');
+        if (s.usingLiveBenchmarks) {
+          $('benchSyncBadge').className = 'pill pill-green';
+          $('benchSyncText').textContent = 'Benchmarks: Live OpenRouter API Synced';
+          benchFooter.textContent = 'Source: Live OpenRouter /api/v1/benchmarks + /api/v1/models';
+        } else if (hasKey) {
+          $('benchSyncBadge').className = 'pill pill-amber';
+          $('benchSyncText').textContent = 'Benchmarks: Baseline (Key saved; endpoint returned empty/CORS)';
+          benchFooter.textContent = 'Source: Curated Nov 2026 Baseline + Live OpenRouter Catalog';
+        } else {
+          $('benchSyncBadge').className = 'pill pill-indigo';
+          $('benchSyncText').textContent = 'Benchmarks: Baseline (Add OR Key for Live /api/v1/benchmarks)';
+          benchFooter.textContent = 'Source: Curated Nov 2026 Baseline (Design Arena / AA) + Live OpenRouter Catalog';
+        }
+      }
+
+      window.addEventListener('aic:sync', (e) => {
+        if (e.detail.phase === 'start') {
+          $('refreshIcon').classList.add('animate-spin');
+          $('priceSyncText').textContent = 'Syncing OpenRouter APIs...';
+        } else {
+          $('refreshIcon').classList.remove('animate-spin');
+          rebuildModels();
+          updateStatusBadges();
+          renderAll();
+        }
+      });
+
+      // -------------------------------------------------------------
+      // Task cards
+      // -------------------------------------------------------------
+      function renderTaskCards() {
+        const grid = $('taskCardsGrid');
+        const winnersMap = RD.computeLiveWinners(state.models);
+
+        grid.innerHTML = RD.BASE_TASKS.map((task) => {
+          const winner = winnersMap[task.id];
+          const useLive = state.autoSwapEnabled && Boolean(winner);
+          const isSwapped = useLive && normalizeSlug(winner.slug) !== normalizeSlug(task.pinnedSlug);
+
+          const activeSlug = useLive ? winner.slug : task.pinnedSlug;
+          const activeCostRatio = useLive ? winner.costRatio : task.pinnedCostRatio;
+          const isZeroCost = activeCostRatio.includes('₹0.00') || activeCostRatio.includes('$0.00');
+
+          const altSlug = task.secondaryPinnedSlug && normalizeSlug(task.secondaryPinnedSlug) !== normalizeSlug(activeSlug)
+            ? task.secondaryPinnedSlug : null;
+
+          return `
+            <article class="pick-card">
+              <div class="pick-top">
+                <span class="task-num">TASK ${task.number}</span>
+                ${useLive
+                  ? `<span class="badge badge-live" title="${escapeHtml(winner.badgeText)}">LIVE #1</span>`
+                  : `<span class="badge">PINNED</span>`}
+              </div>
+              <h3>${escapeHtml(task.title)}</h3>
+              <div class="slug-row">
+                <code class="slug copy-slug-el" data-copy="${escapeHtml(activeSlug)}" title="Click to copy model slug">${escapeHtml(activeSlug)}</code>
+                <button type="button" class="copy-btn" data-copy="${escapeHtml(activeSlug)}" aria-label="Copy slug ${escapeHtml(activeSlug)}">${COPY_ICON}<span>Copy Slug</span></button>
+              </div>
+              ${altSlug || task.backupSlug || isSwapped ? `<div class="chips">
+                  ${altSlug ? `<span>Alt</span><code class="slug copy-slug-el" data-copy="${escapeHtml(altSlug)}" title="Click to copy">${escapeHtml(altSlug)}</code>` : ''}
+                  ${task.backupSlug ? `<span>Backup</span><code class="slug copy-slug-el" data-copy="${escapeHtml(task.backupSlug)}" title="Click to copy">${escapeHtml(task.backupSlug)}</code>` : ''}
+                  ${isSwapped ? `<span>Pinned</span><code class="slug copy-slug-el" data-copy="${escapeHtml(task.pinnedSlug)}" title="Click to copy">${escapeHtml(task.pinnedSlug)}</code>` : ''}
+                </div>` : ''}
+              <p class="why">${escapeHtml(task.whyBenchmark)}</p>
+              ${task.warningNote ? `<div class="warn"><span aria-hidden="true">⚠️</span><span>${escapeHtml(task.warningNote)}</span></div>` : ''}
+              <div class="pick-foot">
+                <span class="price ${isZeroCost ? 'zero' : ''}">${escapeHtml(activeCostRatio)}</span>
+                <kbd>${escapeHtml(task.shortcut)}</kbd>
+              </div>
+            </article>`;
+        }).join('');
+
+        bindCopyHandlers(grid);
+      }
+
+      // -------------------------------------------------------------
+      // Comparison table
+      // -------------------------------------------------------------
+      function renderTableFilterTabs() {
+        const container = $('tableFilterTabs');
+        container.innerHTML = RD.TABLE_FILTER_TABS.map((tab) =>
+          `<button type="button" role="tab" aria-selected="${state.tableFilter === tab.id}" data-table-filter="${tab.id}" class="tab ${state.tableFilter === tab.id ? 'active' : ''}">${escapeHtml(tab.label)}</button>`
+        ).join('');
+        container.querySelectorAll('.tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.tableFilter = btn.getAttribute('data-table-filter');
+            renderTableFilterTabs();
+            renderLeaderboardTable();
+          });
+        });
+      }
+
+      function renderLeaderboardTable() {
+        const tbody = $('leaderboardBody');
+        const q = state.searchQuery.toLowerCase().trim();
+
+        const hiddenCount = state.models.filter((m) => !m.isClean).length;
+        $('cleanHiddenNote').textContent = state.cleanOnly
+          ? `(hiding ${hiddenCount} :batch / ~alias / image-only / meta-router)`
+          : `(showing ${hiddenCount} extra)`;
+
+        let rows = state.cleanOnly ? state.models.filter((m) => m.isClean) : [...state.models];
+
+        if (state.tableFilter === 'free') rows = rows.filter((m) => m.isFree);
+        else if (state.tableFilter === 'vision') rows = rows.filter((m) => m.isMultimodal);
+        else if (state.tableFilter === 'context_1m') rows = rows.filter((m) => m.contextLength >= 1000000);
+        else if (state.tableFilter === 'ultra_cheap') rows = rows.filter((m) => !m.isFree && m.inputPerM < 0.50);
+        else if (state.tableFilter === 'reasoning') rows = rows.filter((m) => m.codingScore >= 1410);
+
+        if (state.vendorFilter !== 'all') rows = rows.filter((m) => m.vendorKey === state.vendorFilter);
+
+        if (q) {
+          rows = rows.filter((m) =>
+            m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q) ||
+            m.vendorName.toLowerCase().includes(q) || m.bestForTag.label.toLowerCase().includes(q) ||
+            m.benchSource.toLowerCase().includes(q));
+        }
+
+        rows.sort((a, b) => {
+          if (state.sortBy === 'value_desc') {
+            if (a.isFree && b.isFree) return b.codingScore - a.codingScore;
+            if (a.isFree) return -1;
+            if (b.isFree) return 1;
+            return b.valueIndex - a.valueIndex;
+          }
+          if (state.sortBy === 'bench_desc') return b.codingScore - a.codingScore;
+          if (state.sortBy === 'cost_asc') return a.inputPerM - b.inputPerM || a.blendedPerM - b.blendedPerM;
+          if (state.sortBy === 'context_desc') return b.contextLength - a.contextLength;
+          return 0;
+        });
+
+        $('scannerCountBadge').textContent = `${rows.length} models`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" class="empty">No models match the selected filters &amp; search query.</td></tr>`;
+          return;
+        }
+
+        const finiteValues = rows.filter((r) => !r.isFree && Number.isFinite(r.valueIndex)).map((r) => r.valueIndex);
+        const maxFiniteValue = finiteValues.length > 0 ? Math.max(...finiteValues, 5000) : 10000;
+
+        tbody.innerHTML = rows.map((m) => {
+          const barPct = m.isFree ? 100 : Math.min(100, Math.max(8, Math.round((m.valueIndex / maxFiniteValue) * 100)));
+          const priceCls = m.isFree ? 'num free' : 'num';
+          const extraBadges =
+            (m.isBatch ? '<span class="badge tag-amber">batch</span>' : '') +
+            (m.isAlias ? '<span class="badge tag-amber">alias</span>' : '') +
+            (m.isImageOnly ? '<span class="badge tag-red">image-only</span>' : '') +
+            (m.isMetaRouter ? '<span class="badge tag-amber">meta-router</span>' : '');
+          return `
+            <tr>
+              <td>
+                <div class="model-cell">
+                  <div class="model-name">
+                    <span class="vendor-badge"><i style="background:${m.vendorColor}"></i>${escapeHtml(m.vendorName)}</span>
+                    <span class="n" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
+                    ${extraBadges}
+                  </div>
+                  <code class="model-slug copy-slug-el" data-copy="${escapeHtml(m.id)}" title="Click to copy model slug">${escapeHtml(m.id)}</code>
+                </div>
+              </td>
+              <td><div class="mods"><span class="badge">Text</span>${m.isMultimodal ? `<span class="badge tag-indigo">Vision</span>` : ''}</div></td>
+              <td class="right ${priceCls}">${formatPricePerM(m.inputPerM)}</td>
+              <td class="right ${priceCls}">${formatPricePerM(m.outputPerM)}</td>
+              <td><span class="ctx">${formatContextLength(m.contextLength)}</span></td>
+              <td>
+                <div class="score">${m.codingScore}</div>
+                <div class="score-src">${escapeHtml(m.benchSource)} • Agentic ${m.agenticScore}</div>
+              </td>
+              <td class="value">
+                <div class="value-label ${m.isFree ? 'free' : ''}">${m.isFree ? '∞ Free' : `${m.valueIndex.toLocaleString()} / $`}</div>
+                <div class="bar"><div class="${m.isFree ? 'free' : ''}" style="width:${barPct}%"></div></div>
+              </td>
+              <td><span class="badge ${m.bestForTag.cls}">${escapeHtml(m.bestForTag.label)}</span></td>
+              <td class="right"><button type="button" class="copy-btn" data-copy="${escapeHtml(m.id)}" aria-label="Copy slug ${escapeHtml(m.id)}">${COPY_ICON}<span>Copy Slug</span></button></td>
+            </tr>`;
+        }).join('');
+
+        bindCopyHandlers(tbody);
+      }
+
+      function bindCopyHandlers(rootEl) {
+        rootEl.querySelectorAll('.copy-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            UI.copyToClipboard(btn.getAttribute('data-copy'), btn);
+          });
+        });
+        rootEl.querySelectorAll('.copy-slug-el').forEach((el) => {
+          el.addEventListener('click', () => UI.copyToClipboard(el.getAttribute('data-copy')));
+        });
+      }
+
+      function updateAutoSwapUI() {
+        $('autoSwapToggle').setAttribute('aria-checked', String(state.autoSwapEnabled));
+        const sub = $('autoSwapSubtext');
+        if (state.autoSwapEnabled) {
+          sub.textContent = 'ON • Surfacing top cost-to-benchmark winner';
+          sub.className = 'swap-sub';
+        } else {
+          sub.textContent = 'OFF • Showing your Pinned Setup';
+          sub.className = 'swap-sub off';
+        }
+      }
+
+      function renderAll() {
+        $('clearSearchBtn').classList.toggle('hidden', state.searchQuery.length === 0);
+        renderTaskCards();
+        renderTableFilterTabs();
+        renderLeaderboardTable();
+      }
+
+      // -------------------------------------------------------------
+      // Init + events
+      // -------------------------------------------------------------
+      document.addEventListener('DOMContentLoaded', () => {
+        const savedAutoSwap = UI.storeGet(RD.STORAGE_KEY_AUTOSWAP);
+        if (savedAutoSwap !== null) state.autoSwapEnabled = savedAutoSwap === 'true';
+        const savedClean = UI.storeGet(RD.STORAGE_KEY_CLEAN);
+        if (savedClean !== null) state.cleanOnly = savedClean === 'true';
+        updateAutoSwapUI();
+        $('cleanToggle').setAttribute('aria-checked', String(state.cleanOnly));
+
+        $('refreshAllBtn').addEventListener('click', () => RD.syncOpenRouter());
+
+        $('autoSwapToggle').addEventListener('click', () => {
+          state.autoSwapEnabled = !state.autoSwapEnabled;
+          UI.storeSet(RD.STORAGE_KEY_AUTOSWAP, String(state.autoSwapEnabled));
+          updateAutoSwapUI();
+          renderTaskCards();
+        });
+
+        $('cleanToggle').addEventListener('click', () => {
+          state.cleanOnly = !state.cleanOnly;
+          UI.storeSet(RD.STORAGE_KEY_CLEAN, String(state.cleanOnly));
+          $('cleanToggle').setAttribute('aria-checked', String(state.cleanOnly));
+          renderLeaderboardTable();
+        });
+
+        const searchInput = $('searchInput');
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          $('clearSearchBtn').classList.toggle('hidden', state.searchQuery.length === 0);
+          renderLeaderboardTable();
+        });
+        $('clearSearchBtn').addEventListener('click', () => {
+          state.searchQuery = '';
+          searchInput.value = '';
+          searchInput.focus();
+          $('clearSearchBtn').classList.add('hidden');
+          renderLeaderboardTable();
+        });
+
+        $('vendorSelect').addEventListener('change', (e) => { state.vendorFilter = e.target.value; renderLeaderboardTable(); });
+
+        const sortSelect = $('sortSelect');
+        sortSelect.addEventListener('change', (e) => { state.sortBy = e.target.value; renderLeaderboardTable(); });
+        document.querySelectorAll('th[data-sort-col]').forEach((th) => {
+          th.addEventListener('click', () => {
+            const col = th.getAttribute('data-sort-col');
+            if (col === 'value') state.sortBy = 'value_desc';
+            else if (col === 'bench') state.sortBy = 'bench_desc';
+            else if (col === 'input' || col === 'output') state.sortBy = 'cost_asc';
+            else if (col === 'context') state.sortBy = 'context_desc';
+            sortSelect.value = state.sortBy;
+            renderLeaderboardTable();
+          });
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            e.preventDefault();
+            searchInput.focus();
+          } else if (e.key === 'Escape' && document.activeElement === searchInput && state.searchQuery) {
+            state.searchQuery = '';
+            searchInput.value = '';
+            renderAll();
+          }
+        });
+
+        // Render fallback data immediately, then live sync
+        rebuildModels();
+        renderAll();
+        RD.syncOpenRouter();
+      });
+    })();
+  </script>
+</body>
+</html>

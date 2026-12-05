@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihil Pal / AI Workbench — Vault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body data-route="vault">
+
+  <main class="container page-body">
+    <header class="hero">
+      <div>
+        <h1>Prompts, Skills, Agents &amp; Server Configs Vault</h1>
+        <p>Your reusable artifacts, one click from the clipboard. Stored in this browser's <code class="mono">localStorage</code> — export JSON to back up or move between browsers.</p>
+        <div class="hero-pills">
+          <span id="vaultCountPill" class="pill pill-indigo"><span class="dot"></span><span>0 items</span></span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button id="addItemBtn" type="button" class="btn btn-primary">+ Add New Item</button>
+        <button id="exportBtn" type="button" class="btn">Export Vault JSON</button>
+        <button id="importBtn" type="button" class="btn">Import JSON</button>
+        <input id="importFile" type="file" accept="application/json,.json" class="hidden" />
+      </div>
+    </header>
+
+    <section aria-labelledby="vault-heading">
+      <h2 id="vault-heading" class="hidden">Vault library</h2>
+      <div class="toolbar">
+        <div class="toolbar-row">
+          <div id="vaultTabs" class="tabs" role="tablist" aria-label="Filter by type"></div>
+        </div>
+        <div class="toolbar-row">
+          <div class="search">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" /></svg>
+            <input id="vaultSearch" type="text" placeholder="Search title, tags, content...  ( / )" autocomplete="off" aria-label="Search vault" />
+            <button id="vaultClear" type="button" class="clear hidden">Clear</button>
+          </div>
+          <button id="restoreSeedBtn" type="button" class="btn btn-sm" title="Re-add any deleted starter templates">Restore starter templates</button>
+        </div>
+      </div>
+      <div id="vaultGrid" class="vault-grid"></div>
+    </section>
+  </main>
+
+  <!-- Add / Edit modal -->
+  <div id="itemModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal wide">
+      <div class="modal-head"><h3 id="itemModalTitle">Add New Item</h3><button type="button" class="modal-x" data-close-modal aria-label="Close">×</button></div>
+      <div class="modal-body">
+        <input type="hidden" id="itemId" />
+        <div class="field-row">
+          <div class="field"><label for="itemType">Type</label><select id="itemType"></select></div>
+          <div class="field"><label for="itemTitle">Title</label><input id="itemTitle" type="text" maxlength="120" placeholder="e.g. Phased Copilot Spec Prompt" /></div>
+        </div>
+        <div class="field"><label for="itemDesc">Description (optional)</label><input id="itemDesc" type="text" maxlength="240" placeholder="One line on when to use it" /></div>
+        <div class="field"><label for="itemTags">Tags (comma separated)</label><input id="itemTags" type="text" placeholder="copilot, spec, planning" /></div>
+        <div class="field"><label for="itemContent">Content</label><textarea id="itemContent" spellcheck="false" placeholder="Paste your prompt, .md file, or config here..."></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-sm" data-close-modal>Cancel</button>
+        <button id="itemSaveBtn" type="button" class="btn btn-sm btn-primary">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/nav.js"></script>
+  <script src="../assets/router-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const RD = window.RouterData;
+      const UI = window.AIUI;
+      const { escapeHtml } = UI;
+      const $ = (id) => document.getElementById(id);
+
+      const VAULT_KEY = 'aic_vault_v1';
+      const TYPES = RD.VAULT_TYPES;
+      const typeMeta = (id) => TYPES.find((t) => t.id === id) || TYPES[0];
+
+      let items = [];
+      let activeType = 'all';
+      let query = '';
+      const expanded = new Set();
+
+      // -------------------------------------------------------------
+      // Persistence
+      // -------------------------------------------------------------
+      function newId() { return 'v-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+      function seedItems() {
+        const now = Date.now();
+        return RD.VAULT_SEED.map((s, i) => ({ ...s, tags: [...s.tags], updatedAt: new Date(now - i * 1000).toISOString() }));
+      }
+
+      function loadVault() {
+        const raw = UI.storeGet(VAULT_KEY);
+        if (raw === null) { items = seedItems(); saveVault(); return; }
+        try {
+          const parsed = JSON.parse(raw);
+          items = Array.isArray(parsed) ? parsed : Array.isArray(parsed.items) ? parsed.items : [];
+        } catch (e) {
+          items = [];
+        }
+      }
+
+      function saveVault() {
+        if (!UI.storeSet(VAULT_KEY, JSON.stringify({ version: 1, items }))) {
+          UI.showToast('Could not save — browser storage is unavailable');
+        }
+      }
+
+      function normalizeItem(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const title = String(raw.title || '').trim();
+        const content = String(raw.content ?? '');
+        if (!title || !content) return null;
+        return {
+          id: typeof raw.id === 'string' && raw.id ? raw.id : newId(),
+          type: TYPES.some((t) => t.id === raw.type) ? raw.type : 'prompt',
+          title,
+          description: String(raw.description || ''),
+          tags: Array.isArray(raw.tags) ? raw.tags.map((t) => String(t).trim()).filter(Boolean) : [],
+          content,
+          updatedAt: raw.updatedAt && !isNaN(Date.parse(raw.updatedAt)) ? raw.updatedAt : new Date().toISOString()
+        };
+      }
+
+      // -------------------------------------------------------------
+      // Rendering
+      // -------------------------------------------------------------
+      function renderTabs() {
+        const counts = { all: items.length };
+        TYPES.forEach((t) => { counts[t.id] = items.filter((i) => i.type === t.id).length; });
+        const tabs = [{ id: 'all', label: 'All' }, ...TYPES];
+        $('vaultTabs').innerHTML = tabs.map((t) =>
+          `<button type="button" role="tab" aria-selected="${activeType === t.id}" data-type="${t.id}" class="tab ${activeType === t.id ? 'active' : ''}">${escapeHtml(t.label)} <span class="mono" style="opacity:.7">${counts[t.id]}</span></button>`
+        ).join('');
+        $('vaultTabs').querySelectorAll('.tab').forEach((btn) => btn.addEventListener('click', () => {
+          activeType = btn.dataset.type;
+          render();
+        }));
+      }
+
+      function visibleItems() {
+        const q = query.toLowerCase().trim();
+        return items
+          .map((it, idx) => ({ it, idx }))
+          .filter(({ it }) => activeType === 'all' || it.type === activeType)
+          .filter(({ it }) => !q || [it.title, it.description, it.content, it.tags.join(' '), typeMeta(it.type).label]
+            .some((s) => String(s).toLowerCase().includes(q)))
+          .sort((a, b) => Date.parse(b.it.updatedAt) - Date.parse(a.it.updatedAt) || a.idx - b.idx)
+          .map(({ it }) => it);
+      }
+
+      function render() {
+        renderTabs();
+        $('vaultCountPill').lastElementChild.textContent = `${items.length} item${items.length === 1 ? '' : 's'}`;
+        $('vaultClear').classList.toggle('hidden', !query);
+
+        const list = visibleItems();
+        const grid = $('vaultGrid');
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="empty" style="grid-column:1/-1;border:1px dashed var(--border-strong);border-radius:14px">${items.length ? 'No items match this filter.' : 'Vault is empty. Add an item or restore the starter templates.'}</div>`;
+          return;
+        }
+
+        grid.innerHTML = list.map((it) => {
+          const meta = typeMeta(it.type);
+          const isOpen = expanded.has(it.id);
+          return `
+            <article class="vcard ${isOpen ? 'expanded' : ''}" data-id="${escapeHtml(it.id)}">
+              <div class="vcard-top">
+                <div>
+                  <h3>${escapeHtml(it.title)}</h3>
+                  ${it.description ? `<p>${escapeHtml(it.description)}</p>` : ''}
+                </div>
+                <span class="badge ${meta.cls}">${escapeHtml(meta.label)}</span>
+              </div>
+              ${it.tags.length ? `<div class="vtags">${it.tags.map((t) => `<button type="button" class="badge" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>` : ''}
+              <pre class="vcode">${escapeHtml(it.content)}</pre>
+              <div class="vcard-actions">
+                <button type="button" class="copy-btn" data-act="copy">${UI.COPY_ICON}<span>Copy</span></button>
+                <button type="button" class="btn btn-sm" data-act="toggle">${isOpen ? 'Collapse' : 'Expand'}</button>
+                <button type="button" class="btn btn-sm" data-act="edit">Edit</button>
+                <button type="button" class="btn btn-sm btn-danger" data-act="delete">Delete</button>
+                <span class="spacer"></span>
+                <span class="vmeta">${escapeHtml(new Date(it.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))}</span>
+              </div>
+            </article>`;
+        }).join('');
+      }
+
+      // -------------------------------------------------------------
+      // Actions
+      // -------------------------------------------------------------
+      function openEditor(item) {
+        $('itemModalTitle').textContent = item ? 'Edit Item' : 'Add New Item';
+        $('itemId').value = item ? item.id : '';
+        $('itemType').value = item ? item.type : (activeType !== 'all' ? activeType : 'prompt');
+        $('itemTitle').value = item ? item.title : '';
+        $('itemDesc').value = item ? item.description : '';
+        $('itemTags').value = item ? item.tags.join(', ') : '';
+        $('itemContent').value = item ? item.content : '';
+        UI.openModal('itemModal');
+      }
+
+      function saveEditor() {
+        const title = $('itemTitle').value.trim();
+        const content = $('itemContent').value;
+        if (!title) { UI.showToast('Title is required'); $('itemTitle').focus(); return; }
+        if (!content.trim()) { UI.showToast('Content is required'); $('itemContent').focus(); return; }
+
+        const id = $('itemId').value;
+        const data = {
+          type: $('itemType').value,
+          title,
+          description: $('itemDesc').value.trim(),
+          tags: $('itemTags').value.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean),
+          content,
+          updatedAt: new Date().toISOString()
+        };
+
+        const existing = id && items.find((i) => i.id === id);
+        if (existing) Object.assign(existing, data);
+        else items.push({ id: newId(), ...data });
+
+        saveVault();
+        UI.closeModal('itemModal');
+        UI.showToast(existing ? 'Item updated' : 'Item added to vault');
+        render();
+      }
+
+      function exportVault() {
+        const payload = { app: 'ai-cheatsheet-vault', version: 1, exportedAt: new Date().toISOString(), items };
+        const stamp = new Date().toISOString().slice(0, 10);
+        UI.downloadFile(`ai-vault-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        UI.showToast(`Exported ${items.length} items`);
+      }
+
+      function importVault(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          let parsed;
+          try { parsed = JSON.parse(String(reader.result)); } catch (e) { UI.showToast('Import failed — not valid JSON'); return; }
+          const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.items) ? parsed.items : null;
+          if (!list) { UI.showToast('Import failed — expected an array or { "items": [...] }'); return; }
+
+          let added = 0, updated = 0, skipped = 0;
+          list.forEach((raw) => {
+            const it = normalizeItem(raw);
+            if (!it) { skipped++; return; }
+            const idx = items.findIndex((x) => x.id === it.id);
+            if (idx >= 0) { items[idx] = it; updated++; } else { items.push(it); added++; }
+          });
+          saveVault();
+          render();
+          UI.showToast(`Imported: ${added} new, ${updated} updated${skipped ? `, ${skipped} skipped` : ''}`);
+        };
+        reader.onerror = () => UI.showToast('Import failed — could not read file');
+        reader.readAsText(file);
+      }
+
+      function restoreSeeds() {
+        const missing = seedItems().filter((s) => !items.some((i) => i.id === s.id));
+        items.push(...missing);
+        saveVault();
+        render();
+        UI.showToast(missing.length ? `Restored ${missing.length} starter template(s)` : 'All starter templates already present');
+      }
+
+      // -------------------------------------------------------------
+      // Init
+      // -------------------------------------------------------------
+      document.addEventListener('DOMContentLoaded', () => {
+        $('itemType').innerHTML = TYPES.map((t) => `<option value="${t.id}">${escapeHtml(t.label)}</option>`).join('');
+        loadVault();
+        render();
+
+        $('addItemBtn').addEventListener('click', () => openEditor(null));
+        $('itemSaveBtn').addEventListener('click', saveEditor);
+        $('exportBtn').addEventListener('click', exportVault);
+        $('importBtn').addEventListener('click', () => $('importFile').click());
+        $('importFile').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importVault(file);
+          e.target.value = '';
+        });
+        $('restoreSeedBtn').addEventListener('click', restoreSeeds);
+
+        $('vaultSearch').addEventListener('input', (e) => { query = e.target.value; render(); });
+        $('vaultClear').addEventListener('click', () => { query = ''; $('vaultSearch').value = ''; $('vaultSearch').focus(); render(); });
+
+        $('vaultGrid').addEventListener('click', (e) => {
+          const tagBtn = e.target.closest('[data-tag]');
+          if (tagBtn) { query = tagBtn.dataset.tag; $('vaultSearch').value = query; render(); return; }
+
+          const btn = e.target.closest('[data-act]');
+          const card = e.target.closest('.vcard');
+          if (!btn || !card) return;
+          const item = items.find((i) => i.id === card.dataset.id);
+          if (!item) return;
+
+          if (btn.dataset.act === 'copy') UI.copyToClipboard(item.content, btn, `Copied “${item.title}”`);
+          else if (btn.dataset.act === 'edit') openEditor(item);
+          else if (btn.dataset.act === 'toggle') { expanded.has(item.id) ? expanded.delete(item.id) : expanded.add(item.id); render(); }
+          else if (btn.dataset.act === 'delete') {
+            if (confirm(`Delete “${item.title}”? This cannot be undone (export first to keep a backup).`)) {
+              items = items.filter((i) => i.id !== item.id);
+              expanded.delete(item.id);
+              saveVault();
+              render();
+              UI.showToast('Item deleted');
+            }
+          }
+        });
+
+        document.addEventListener('keydown', (e) => {
+          const tag = document.activeElement?.tagName;
+          if (e.key === '/' && tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+            e.preventDefault();
+            $('vaultSearch').focus();
+          }
+        });
+
+        // Keep multiple tabs in sync
+        window.addEventListener('storage', (e) => { if (e.key === VAULT_KEY) { loadVault(); render(); } });
+      });
+    })();
+  </script>
+</body>
+</html>

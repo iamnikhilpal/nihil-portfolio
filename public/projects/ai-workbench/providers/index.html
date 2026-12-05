@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nihil Pal / AI Workbench — Providers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/styles.css" />
+</head>
+<body data-route="providers">
+
+  <main class="container page-body">
+    <header class="hero">
+      <div>
+        <h1>7-Provider Stack &amp; Credit Wallet Matrix</h1>
+        <p>Where every rupee goes: seven providers, one <b>₹7,500/mo</b> target and a <b>₹10,000/mo</b> hard ceiling.</p>
+        <div class="hero-pills">
+          <span class="pill pill-indigo"><span class="dot"></span>Target ₹7,500/mo</span>
+          <span class="pill pill-amber"><span class="dot"></span>Hard Cap ₹10,000/mo</span>
+          <span class="pill pill-green"><span class="dot"></span>7 active providers</span>
+        </div>
+      </div>
+    </header>
+
+    <section aria-labelledby="stack-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="stack-heading">Provider Directory <span class="count-badge">7 providers</span></h2>
+          <p class="sub">Click any model name to copy it. Spend figures come from the live tracker in the top bar.</p>
+        </div>
+      </div>
+      <div id="providerGrid" class="prov-grid"></div>
+    </section>
+
+    <section aria-labelledby="calc-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="calc-heading">Monthly Spend &amp; Allocation Calculator</h2>
+          <p class="sub">Edit allocations and spend per provider. Saved in this browser (<code class="mono">localStorage</code>) and shared with the budget bar above. Spend resets each calendar month.</p>
+        </div>
+      </div>
+
+      <div id="calcSummary" class="calc-summary"></div>
+
+      <div class="table-card rounded">
+        <div class="table-scroll auto">
+          <table class="compact">
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th class="right">Allocation ₹</th>
+                <th class="right">Target</th>
+                <th class="right">Hard Cap</th>
+                <th class="right">Spent ₹</th>
+                <th class="right">Remaining</th>
+                <th>Usage vs Cap</th>
+              </tr>
+            </thead>
+            <tbody id="calcBody"></tbody>
+            <tfoot id="calcFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="calc-actions">
+        <button id="resetAllocBtn" type="button" class="btn btn-sm">Reset allocations to targets</button>
+        <button id="resetSpendBtn" type="button" class="btn btn-sm btn-danger">Reset this month's spend</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/nav.js"></script>
+  <script src="../assets/router-data.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      const RD = window.RouterData;
+      const UI = window.AIUI;
+      const B = UI.Budget;
+      const { escapeHtml, formatINR } = UI;
+      const $ = (id) => document.getElementById(id);
+
+      function statusOf(value, target, cap) {
+        return value > cap ? 'over' : value > target ? 'warn' : 'ok';
+      }
+
+      function renderProviders() {
+        $('providerGrid').innerHTML = RD.PROVIDERS.map((p, i) => {
+          const isZero = p.cap === 0;
+          const budget = isZero
+            ? `<span class="budget-chip zero"><small>Budget</small><b>₹0</b></span>`
+            : `<span class="budget-chip target"><small>Target</small><b>${formatINR(p.target)}</b></span>
+               <span class="budget-chip cap"><small>Hard cap</small><b>${formatINR(p.cap)}</b></span>`;
+          return `
+            <article class="prov-card">
+              <div class="prov-head">
+                <h3><span class="prov-num">${String(i + 1).padStart(2, '0')}</span>${escapeHtml(p.name)}</h3>
+              </div>
+              <p class="prov-role">${escapeHtml(p.role)}</p>
+              <div class="prov-budget">${budget}</div>
+              <div class="chips">
+                ${p.models.map((m) => `<code class="slug copy-slug-el" data-copy="${escapeHtml(m)}" title="Click to copy">${escapeHtml(m)}</code>`).join('')}
+              </div>
+              <ul class="prov-list">
+                ${p.use.map((t) => `<li><span>${t}</span></li>`).join('')}
+                ${p.avoid.map((t) => `<li><span>${t}</span></li>`).join('')}
+              </ul>
+              ${p.warn ? `<div class="warn">${escapeHtml(p.warn)}</div>` : ''}
+              <div class="prov-foot">
+                <span>Spent this month: <b class="mono" id="provSpent-${p.id}">₹0</b></span>
+                ${p.url ? `<a href="${p.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.urlLabel)}</a>` : '<span class="mono" style="color:var(--faint)">no dashboard</span>'}
+              </div>
+            </article>`;
+        }).join('');
+
+        document.querySelectorAll('.copy-slug-el').forEach((el) =>
+          el.addEventListener('click', () => UI.copyToClipboard(el.getAttribute('data-copy'))));
+      }
+
+      function renderCalcTable() {
+        $('calcBody').innerHTML = RD.PROVIDERS.map((p) => `
+          <tr>
+            <td><b>${escapeHtml(p.name)}</b></td>
+            <td class="right"><input class="inp inp-money" type="number" min="0" step="50" data-alloc="${p.id}" aria-label="${escapeHtml(p.name)} allocation" /></td>
+            <td class="right num">${formatINR(p.target)}</td>
+            <td class="right num">${p.cap ? formatINR(p.cap) : '—'}</td>
+            <td class="right"><input class="inp inp-money" type="number" min="0" step="10" data-spent="${p.id}" aria-label="${escapeHtml(p.name)} spent" /></td>
+            <td class="right num" id="calcRem-${p.id}"></td>
+            <td style="min-width:150px"><div class="calc-bar"><div id="calcBar-${p.id}" style="width:0%"></div></div></td>
+          </tr>`).join('');
+
+        document.querySelectorAll('[data-alloc]').forEach((inp) =>
+          inp.addEventListener('input', () => B.setAlloc(inp.dataset.alloc, inp.value)));
+        document.querySelectorAll('[data-spent]').forEach((inp) =>
+          inp.addEventListener('input', () => B.setSpent(inp.dataset.spent, inp.value)));
+      }
+
+      function updateCalc() {
+        const spentTotal = B.totalSpent();
+        const allocTotal = B.totalAlloc();
+
+        RD.PROVIDERS.forEach((p) => {
+          const spent = B.spent(p.id);
+          const alloc = B.alloc(p.id);
+          const allocInp = document.querySelector(`[data-alloc="${p.id}"]`);
+          const spentInp = document.querySelector(`[data-spent="${p.id}"]`);
+          if (document.activeElement !== allocInp) allocInp.value = alloc;
+          if (document.activeElement !== spentInp) spentInp.value = spent || '';
+
+          const rem = alloc - spent;
+          const remEl = $(`calcRem-${p.id}`);
+          remEl.textContent = (rem < 0 ? '−' : '') + formatINR(Math.abs(rem));
+          remEl.style.color = rem < 0 ? 'var(--red)' : 'var(--green)';
+
+          const bar = $(`calcBar-${p.id}`);
+          const basis = p.cap || alloc || 1;
+          bar.style.width = Math.min(100, (spent / basis) * 100) + '%';
+          bar.className = p.cap && spent > p.cap ? 'over' : spent > alloc ? 'warn' : '';
+
+          const spentLabel = $(`provSpent-${p.id}`);
+          if (spentLabel) spentLabel.textContent = formatINR(spent);
+        });
+
+        const now = new Date();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const projected = (spentTotal / Math.max(1, now.getDate())) * daysInMonth;
+
+        const allocState = statusOf(allocTotal, B.TARGET, B.CAP);
+        const spentState = statusOf(spentTotal, B.TARGET, B.CAP);
+        const toTarget = B.TARGET - spentTotal;
+        const toCap = B.CAP - spentTotal;
+        const projState = statusOf(projected, B.TARGET, B.CAP);
+
+        $('calcSummary').innerHTML = `
+          <div class="stat ${allocState}"><small>Allocated</small><b>${formatINR(allocTotal)}</b><span>${allocTotal <= B.TARGET ? formatINR(B.TARGET - allocTotal) + ' unallocated vs ₹7,500 target' : formatINR(allocTotal - B.TARGET) + ' above ₹7,500 target'}</span></div>
+          <div class="stat ${spentState}"><small>Spent this month</small><b>${formatINR(spentTotal)}</b><span>Projected month-end ${formatINR(projected)}</span></div>
+          <div class="stat ${toTarget >= 0 ? 'ok' : 'warn'}"><small>Headroom to ₹7,500 target</small><b>${toTarget < 0 ? '−' : ''}${formatINR(Math.abs(toTarget))}</b><span>${toTarget >= 0 ? 'Under target' : 'Over target'}</span></div>
+          <div class="stat ${toCap >= 0 ? (projState === 'over' ? 'warn' : 'ok') : 'over'}"><small>Headroom to ₹10,000 cap</small><b>${toCap < 0 ? '−' : ''}${formatINR(Math.abs(toCap))}</b><span>${toCap >= 0 ? (projState === 'over' ? 'Projected to breach cap' : 'Inside hard ceiling') : 'HARD CAP BREACHED'}</span></div>`;
+
+        $('calcFoot').innerHTML = `
+          <tr>
+            <td>Total</td>
+            <td class="right num">${formatINR(allocTotal)}</td>
+            <td class="right num">${formatINR(RD.PROVIDERS.reduce((s, p) => s + p.target, 0))}</td>
+            <td class="right num">${formatINR(RD.PROVIDERS.reduce((s, p) => s + p.cap, 0))}</td>
+            <td class="right num">${formatINR(spentTotal)}</td>
+            <td class="right num">${formatINR(allocTotal - spentTotal)}</td>
+            <td></td>
+          </tr>`;
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        renderProviders();
+        renderCalcTable();
+        updateCalc();
+        window.addEventListener('aic:budget', updateCalc);
+        window.addEventListener('storage', (e) => { if (e.key === 'aic_budget_v1') updateCalc(); });
+
+        $('resetAllocBtn').addEventListener('click', () => { B.resetAlloc(); UI.showToast('Allocations reset to targets'); });
+        $('resetSpendBtn').addEventListener('click', () => {
+          if (confirm('Reset all logged spend for this month?')) { B.resetSpend(); UI.showToast('Monthly spend reset'); }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

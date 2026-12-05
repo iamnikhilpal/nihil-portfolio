@@ -11,6 +11,7 @@ import {
   Database,
   Cloud,
   ArrowUpRight,
+  Github,
   MapPin,
   Calendar,
   Mail,
@@ -31,6 +32,7 @@ const Page = () => {
     {
       title: "Autonomous Outbound Engine",
       subtitle: "Multi-Agent System with CrewAI & Playwright",
+      type: "repo" as const,
       repo: "autonomous-growth-core",
       link: "https://github.com/iamnikhilpal/autonomous-growth-core",
       tag: "Agentic AI",
@@ -41,6 +43,7 @@ const Page = () => {
     {
       title: "Enterprise Predictive Modeling Pipelines",
       subtitle: "Reproducible Data Engineering Framework",
+      type: "repo" as const,
       repo: "predictive-modeling-pipelines",
       link: "https://github.com/iamnikhilpal/predictive-modeling-pipelines",
       tag: "MLOps / Data",
@@ -51,12 +54,29 @@ const Page = () => {
     {
       title: "Algorithmic Foundations & Core Systems",
       subtitle: "Reference Implementations & Data Structures",
+      type: "repo" as const,
       repo: "algorithmic-foundations",
       link: "https://github.com/iamnikhilpal",
       tag: "Systems",
       description:
         "Memory-conscious data structures, graph traversals, and dynamic programming implementations optimized for computational efficiency and clean abstraction boundaries.",
       techStack: ["C++", "Python", "Data Structures", "Algorithms"],
+    },
+    {
+      title: "AI Stack & Model Workbench",
+      subtitle: "Personal Multi-LLM Routing, FinOps & Prompt Vault",
+      link: "/projects/ai-workbench/",
+      type: "live" as const,
+      tag: "AI Workbench",
+      description:
+        "My daily AI engineering command center combining live OpenRouter pricing and benchmark telemetry, multi-provider routing rules across 7 LLM wallets, token optimization playbooks, and a reusable vault of agent skills and prompts.",
+      techStack: [
+        "OpenRouter API",
+        "Multi-LLM",
+        "FinOps",
+        "Agent Skills",
+        "JavaScript",
+      ],
     },
   ];
 
@@ -290,26 +310,44 @@ const Page = () => {
             </a>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 gap-6">
             {featuredProjects.map((project, idx) => (
               <div
                 key={idx}
-                className="group flex flex-col justify-between p-6 rounded-xl border border-zinc-200 bg-[#FAFAFA] hover:bg-white hover:border-zinc-300 hover:shadow-xs transition-all duration-150"
+                className={`group flex flex-col justify-between p-6 rounded-xl border transition-all duration-150 ${
+                  project.type === "live"
+                    ? "bg-zinc-50/70 border-zinc-300 hover:bg-white hover:border-zinc-400 hover:shadow-xs"
+                    : "border-zinc-200 bg-[#FAFAFA] hover:bg-white hover:border-zinc-300 hover:shadow-xs"
+                }`}
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-200/60 text-zinc-700 font-medium">
                       {project.tag}
                     </span>
-                    <a
-                      href={project.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-zinc-400 group-hover:text-zinc-900 transition-colors"
-                      aria-label="View Project Source"
-                    >
-                      <ArrowUpRight className="w-4 h-4" />
-                    </a>
+                    {project.type === "live" ? (
+                      <a
+                        href={project.link}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors"
+                        aria-label={`Open live app: ${project.title}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Live App</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    ) : (
+                      <a
+                        href={project.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 group-hover:text-zinc-900 transition-colors"
+                        aria-label={`View source on GitHub: ${project.title}`}
+                      >
+                        <Github className="w-3.5 h-3.5" />
+                        <span>Source</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
 
                   <h4 className="text-base font-bold text-zinc-900 mb-1 group-hover:text-blue-600 transition-colors">
