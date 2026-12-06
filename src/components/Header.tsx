@@ -3,19 +3,17 @@
 
 import React, { useState, useEffect } from "react";
 
+const navItems = [
+    { label: "Systems", id: "projects" },
+    { label: "Consulting", id: "consulting" },
+    { label: "Experience", id: "experience" },
+    { label: "Capabilities", id: "capabilities" },
+    { label: "Writing", id: "writing" },
+];
+
 const Header = () => {
     const [isScrolled, setIsScrolled] = useState(false);
-    const [activeSection, setActiveSection] = useState("home");
-
-    const navItems = [
-        { label: "Overview", id: "home" },
-        { label: "About", id: "about" },
-        { label: "Systems", id: "projects" },
-        { label: "Experience", id: "experience" },
-        { label: "Writing", id: "writing" },
-        { label: "Capabilities", id: "skills" },
-        { label: "Contact", id: "contact" },
-    ];
+    const [activeSection, setActiveSection] = useState("");
 
     useEffect(() => {
         const handleScroll = () => {
@@ -29,7 +27,7 @@ const Header = () => {
                 }
                 return false;
             });
-            if (current) setActiveSection(current.id);
+            setActiveSection(current ? current.id : "");
         };
 
         window.addEventListener("scroll", handleScroll);
@@ -40,12 +38,15 @@ const Header = () => {
         const element = document.getElementById(id);
         if (element) {
             element.scrollIntoView({ behavior: "smooth" });
+        } else {
+            // Not on the home page (e.g. /resume, /blogs): jump to the section there.
+            window.location.assign(id === "home" ? "/" : `/#${id}`);
         }
     };
 
     return (
         <header
-            className={`fixed top-0 w-full z-50 transition-all duration-200 ${isScrolled
+            className={`print:hidden fixed top-0 w-full z-50 transition-all duration-200 ${isScrolled
                 ? "bg-white/80 backdrop-blur-md border-b border-zinc-200/80 shadow-xs"
                 : "bg-transparent"
                 }`}
@@ -73,14 +74,12 @@ const Header = () => {
                     ))}
                 </nav>
 
-                <a
-                    href="/resume.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                <button
+                    onClick={() => scrollToSection("contact")}
                     className="text-xs font-medium px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white transition-all shadow-xs"
                 >
-                    Resume
-                </a>
+                    Work With Me
+                </button>
             </div>
         </header>
     );

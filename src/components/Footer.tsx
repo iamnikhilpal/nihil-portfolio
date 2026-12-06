@@ -3,7 +3,7 @@ import React from "react";
 
 const Footer = () => {
     return (
-        <footer className="py-8 border-t border-zinc-200/80 bg-white">
+        <footer className="print:hidden py-8 border-t border-zinc-200/80 bg-white">
             <div className="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 font-mono gap-4">
                 <p>© {new Date().getFullYear()} Nihil Pal. All rights reserved.</p>
                 <div className="flex items-center space-x-6">
@@ -24,10 +24,12 @@ const Footer = () => {
                         LinkedIn
                     </a>
                     <a
-                        href="mailto:nihilpal@gmail.com"
+                        href="/resume/"
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="hover:text-zinc-900 transition-colors"
                     >
-                        Email
+                        Resume ↗
                     </a>
                 </div>
             </div>

@@ -3,10 +3,8 @@
 
 import React from "react";
 import {
-  ExternalLink,
   Code2,
   Cpu,
-  Layers,
   Terminal,
   Database,
   Cloud,
@@ -19,6 +17,25 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import blogsData from "@/data/blogs.json";
+import CopyEmailButton from "@/components/CopyEmailButton";
+import {
+  featuredProjects,
+  consultingOffers,
+  experiences,
+  capabilityGroups,
+} from "@/data/portfolio";
+
+const capabilityIcons = {
+  cpu: <Cpu className="w-4 h-4 text-blue-600" />,
+  cloud: <Cloud className="w-4 h-4 text-blue-600" />,
+  database: <Database className="w-4 h-4 text-blue-600" />,
+  terminal: <Terminal className="w-4 h-4 text-blue-600" />,
+};
+
+const capabilities = capabilityGroups.map((group) => ({
+  ...group,
+  icon: capabilityIcons[group.icon],
+}));
 
 const Page = () => {
   const scrollToSection = (sectionId: string) => {
@@ -28,141 +45,9 @@ const Page = () => {
     }
   };
 
-  const featuredProjects = [
-    {
-      title: "Autonomous Outbound Engine",
-      subtitle: "Multi-Agent System with CrewAI & Playwright",
-      type: "repo" as const,
-      repo: "autonomous-growth-core",
-      link: "https://github.com/iamnikhilpal/autonomous-growth-core",
-      tag: "Agentic AI",
-      description:
-        "Autonomous outbound pipeline automating search engine data harvesting, entity disambiguation, and structured lead delivery. Engineered with browser automation and anti-bot rate-limiting.",
-      techStack: ["Python", "CrewAI", "Playwright", "AsyncIO", "LLMs"],
-    },
-    {
-      title: "Enterprise Predictive Modeling Pipelines",
-      subtitle: "Reproducible Data Engineering Framework",
-      type: "repo" as const,
-      repo: "predictive-modeling-pipelines",
-      link: "https://github.com/iamnikhilpal/predictive-modeling-pipelines",
-      tag: "MLOps / Data",
-      description:
-        "Modular ML pipelines for high-throughput feature engineering, dataset preprocessing, validation splits, and reproducible model artifact management.",
-      techStack: ["Python", "Scikit-Learn", "ETL", "Feature Store", "Pandas"],
-    },
-    {
-      title: "Algorithmic Foundations & Core Systems",
-      subtitle: "Reference Implementations & Data Structures",
-      type: "repo" as const,
-      repo: "algorithmic-foundations",
-      link: "https://github.com/iamnikhilpal",
-      tag: "Systems",
-      description:
-        "Memory-conscious data structures, graph traversals, and dynamic programming implementations optimized for computational efficiency and clean abstraction boundaries.",
-      techStack: ["C++", "Python", "Data Structures", "Algorithms"],
-    },
-    {
-      title: "AI Stack & Model Workbench",
-      subtitle: "Personal Multi-LLM Routing, FinOps & Prompt Vault",
-      link: "/projects/ai-workbench/",
-      type: "live" as const,
-      tag: "AI Workbench",
-      description:
-        "My daily AI engineering command center combining live OpenRouter pricing and benchmark telemetry, multi-provider routing rules across 7 LLM wallets, token optimization playbooks, and a reusable vault of agent skills and prompts.",
-      techStack: [
-        "OpenRouter API",
-        "Multi-LLM",
-        "FinOps",
-        "Agent Skills",
-        "JavaScript",
-      ],
-    },
-  ];
 
-  const experiences = [
-    {
-      company: "Virtusa Consulting Services",
-      role: "Lead Software Engineer",
-      duration: "Nov 2021 – Present",
-      location: "Bengaluru, India",
-      bullets: [
-        "Architect and lead the core subscription billing and invoicing pipeline for Dell Technologies, ensuring strict financial correctness and zero data drop across high-volume transaction runs.",
-        "Engineered an autonomous distributed scheduler service within the orchestration layer to dynamically manage job lifecycles, execution dependencies, and fault tolerance.",
-        "Drove enterprise modernization initiatives, decoupling legacy monolithic workflows into independent, testable cloud microservices.",
-        "Standardized CI/CD automated deployment pipelines and reduced batch processing windows across core billing schedules.",
-      ],
-    },
-    {
-      company: "OTSi - Object Technology Solutions",
-      role: "Software Engineer",
-      duration: "Jul 2018 – Sep 2021",
-      location: "Hyderabad, India",
-      bullets: [
-        "Built and maintained resilient ETL ingestion pipelines for the National Data and Analytics Platform (NDAP) for NITI Aayog, standardizing heterogeneous public datasets.",
-        "Designed data wrangling and validation engines processing massive multi-format records with automated schema anomaly detection.",
-        "Implemented cloud bot infrastructure using AWS Cognito authentication and Azure bot processing workflows.",
-        "Engineered invoice audit parsing engines to detect risk markers and duplicate transaction anomalies.",
-      ],
-    },
-    {
-      company: "SEDOTS Info Technologies",
-      role: "Software Developer",
-      duration: "Oct 2017 – Apr 2018",
-      location: "Hyderabad, India",
-      bullets: [
-        "Built core web application modules for the Telangana State Seed Certification Agency (TSSOCA), managing payment and seed certification tracking.",
-        "Optimized relational database queries and schema designs to improve application throughput and transaction handling.",
-      ],
-    },
-  ];
 
-  const capabilities = [
-    {
-      title: "AI Architectures & Multi-Agent Systems",
-      icon: <Cpu className="w-4 h-4 text-blue-600" />,
-      items: [
-        "CrewAI & LangGraph",
-        "Multi-Agent Orchestration",
-        "Autonomous Browser Control",
-        "Prompt Systems & Disambiguation",
-        "Reinforcement Learning Basics",
-      ],
-    },
-    {
-      title: "Cloud & Infrastructure",
-      icon: <Cloud className="w-4 h-4 text-blue-600" />,
-      items: [
-        "Google Cloud Platform (GCP)",
-        "Azure DevOps",
-        "AWS Cognito & Cloud IaaS",
-        "CI/CD Automation",
-        "Containerized Systems",
-      ],
-    },
-    {
-      title: "Data Engineering & Pipelines",
-      icon: <Database className="w-4 h-4 text-blue-600" />,
-      items: [
-        "ETL Pipeline Architecture",
-        "Apache Airflow",
-        "High-Volume Invoicing Systems",
-        "Data Normalization & Cleaning",
-        "Queue & Scheduler Engineering",
-      ],
-    },
-    {
-      title: "Core Software Engineering",
-      icon: <Terminal className="w-4 h-4 text-blue-600" />,
-      items: [
-        "Python (AsyncIO, FastAPI)",
-        "TypeScript / Next.js",
-        "C++ Foundations",
-        "Relational Schema Design",
-        "Distributed Systems & Decoupling",
-      ],
-    },
-  ];
+
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 selection:bg-zinc-900 selection:text-white font-sans">
@@ -177,7 +62,7 @@ const Page = () => {
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-zinc-100 border border-zinc-200 mb-6">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span className="text-xs font-medium text-zinc-700">
-                  Lead Software Engineer
+                  Lead Software Engineer & AI Systems Architect
                 </span>
               </div>
 
@@ -186,14 +71,22 @@ const Page = () => {
               </h1>
 
               <p className="text-lg md:text-xl text-zinc-600 leading-relaxed mb-8">
-                Architecting autonomous multi-agent AI systems, scalable backend
-                data pipelines, and mission-critical cloud infrastructure.
+                9+ years building end-to-end web & standalone applications,
+                scalable database & multi-cloud architectures, and production
+                AI/ML systems—available for consulting sprints, architecture
+                audits, and technical leadership.
               </p>
 
               <div className="flex flex-wrap items-center gap-3">
                 <button
-                  onClick={() => scrollToSection("projects")}
+                  onClick={() => scrollToSection("consulting")}
                   className="px-5 py-2.5 rounded-lg bg-zinc-900 text-white text-xs font-medium hover:bg-zinc-800 transition-colors shadow-xs"
+                >
+                  Work With Me
+                </button>
+                <button
+                  onClick={() => scrollToSection("projects")}
+                  className="px-4 py-2.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50 hover:text-zinc-950 transition-colors"
                 >
                   Explore Systems
                 </button>
@@ -214,6 +107,15 @@ const Page = () => {
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50 hover:text-zinc-950 transition-colors"
                 >
                   <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3 h-3 text-zinc-400" />
+                </a>
+                <a
+                  href="/resume/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 text-xs font-medium hover:bg-zinc-50 hover:text-zinc-950 transition-colors"
+                >
+                  <span>Resume</span>
                   <ArrowUpRight className="w-3 h-3 text-zinc-400" />
                 </a>
               </div>
@@ -264,7 +166,7 @@ const Page = () => {
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4">
                 <div className="p-4 rounded-xl bg-white border border-zinc-200">
-                  <div className="text-2xl font-bold text-zinc-900">8+</div>
+                  <div className="text-2xl font-bold text-zinc-900">9+</div>
                   <div className="text-xs text-zinc-500 uppercase tracking-wider font-mono mt-0.5">
                     Years Experience
                   </div>
@@ -377,16 +279,82 @@ const Page = () => {
         </div>
       </section>
 
-      {/* Experience Section */}
-      <section id="experience" className="py-20 border-b border-zinc-200/80">
+      {/* Consulting & Advisory Section */}
+      <section id="consulting" className="py-20 border-b border-zinc-200/80">
         <div className="max-w-5xl mx-auto px-6">
           <div className="mb-12">
             <h2 className="text-xs uppercase tracking-widest font-mono text-zinc-500 mb-2">
-              Career Trajectory
+              Work With Me
             </h2>
             <h3 className="text-2xl font-bold tracking-tight text-zinc-950">
-              Professional Experience
+              Consulting & Advisory
             </h3>
+            <p className="mt-3 max-w-2xl text-sm text-zinc-600 leading-relaxed">
+              I partner with founders, CTOs, and engineering teams across
+              fixed-scope audits, build sprints, and fractional architecture
+              engagements—switching hats cleanly across backend/web
+              engineering, database modeling, multi-cloud migration, and AI/ML
+              PoC-to-production delivery.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {consultingOffers.map((offer, idx) => (
+              <div
+                key={idx}
+                className="group flex flex-col justify-between p-6 rounded-xl border border-zinc-200 bg-white hover:border-zinc-300 hover:shadow-xs transition-all duration-150"
+              >
+                <div>
+                  <span className="inline-block text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-200/60 text-zinc-700 font-medium mb-4">
+                    {offer.tag}
+                  </span>
+                  <h4 className="text-base font-bold text-zinc-900 mb-3 group-hover:text-blue-600 transition-colors">
+                    {offer.title}
+                  </h4>
+                  <p className="text-xs text-zinc-600 leading-relaxed mb-6">
+                    {offer.description}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-mono text-zinc-500 pt-4 border-t border-zinc-200/80 mb-4">
+                    {offer.engagement}
+                  </p>
+                  <a
+                    href={offer.href}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    <span>{offer.cta}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Experience Section */}
+      <section id="experience" className="py-20 border-b border-zinc-200/80">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12">
+            <div>
+              <h2 className="text-xs uppercase tracking-widest font-mono text-zinc-500 mb-2">
+                Career Trajectory
+              </h2>
+              <h3 className="text-2xl font-bold tracking-tight text-zinc-950">
+                Professional Experience
+              </h3>
+            </div>
+            <a
+              href="/resume/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 sm:mt-0 inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+            >
+              <span>Resume</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
           </div>
 
           <div className="space-y-8">
@@ -432,6 +400,50 @@ const Page = () => {
           </div>
         </div>
       </section>
+
+      {/* Capabilities / Skills Section */}
+      <section id="capabilities" className="py-20 border-b border-zinc-200/80 bg-white">
+        <div className="max-w-5xl mx-auto px-6">
+          <div className="mb-12">
+            <h2 className="text-xs uppercase tracking-widest font-mono text-zinc-500 mb-2">
+              Technical Stack
+            </h2>
+            <h3 className="text-2xl font-bold tracking-tight text-zinc-950">
+              Capabilities & Tools
+            </h3>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-6">
+            {capabilities.map((cat, idx) => (
+              <div
+                key={idx}
+                className="p-6 rounded-xl border border-zinc-200 bg-[#FAFAFA]"
+              >
+                <div className="flex items-center gap-2.5 mb-4">
+                  <div className="p-2 rounded-md bg-white border border-zinc-200">
+                    {cat.icon}
+                  </div>
+                  <h4 className="text-sm font-bold text-zinc-900">
+                    {cat.title}
+                  </h4>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {cat.items.map((item, iIdx) => (
+                    <span
+                      key={iIdx}
+                      className="text-xs font-mono px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-zinc-700"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Technical Writing & Publications */}
       <section id="writing" className="py-20 border-b border-zinc-200/80">
         <div className="max-w-5xl mx-auto px-6">
@@ -476,80 +488,29 @@ const Page = () => {
         </div>
       </section>
 
-      {/* Capabilities / Skills Section */}
-      <section id="skills" className="py-20 border-b border-zinc-200/80 bg-white">
-        <div className="max-w-5xl mx-auto px-6">
-          <div className="mb-12">
-            <h2 className="text-xs uppercase tracking-widest font-mono text-zinc-500 mb-2">
-              Technical Stack
-            </h2>
-            <h3 className="text-2xl font-bold tracking-tight text-zinc-950">
-              Capabilities & Tools
-            </h3>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-6">
-            {capabilities.map((cat, idx) => (
-              <div
-                key={idx}
-                className="p-6 rounded-xl border border-zinc-200 bg-[#FAFAFA]"
-              >
-                <div className="flex items-center gap-2.5 mb-4">
-                  <div className="p-2 rounded-md bg-white border border-zinc-200">
-                    {cat.icon}
-                  </div>
-                  <h4 className="text-sm font-bold text-zinc-900">
-                    {cat.title}
-                  </h4>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {cat.items.map((item, iIdx) => (
-                    <span
-                      key={iIdx}
-                      className="text-xs font-mono px-2.5 py-1 rounded-md bg-white border border-zinc-200 text-zinc-700"
-                    >
-                      {item}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Contact Section */}
       <section id="contact" className="py-20">
         <div className="max-w-5xl mx-auto px-6">
           <div className="p-8 md:p-12 rounded-2xl bg-zinc-900 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-8">
             <div className="max-w-xl">
               <h3 className="text-2xl md:text-3xl font-bold tracking-tight mb-3">
-                Let's discuss system architecture.
+                Let&apos;s discuss system architecture.
               </h3>
               <p className="text-zinc-400 text-sm leading-relaxed">
-                Available for technical discussions on multi-agent AI systems,
-                distributed backend design, and engineering leadership.
+                Have an AI PoC, system bottleneck, or cloud migration to scope?
+                Send over your context and I&apos;ll respond within 24 hours.
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <a
-                href="mailto:nihilpal@gmail.com"
+                href="mailto:nihilpal@gmail.com?subject=Consulting%20%26%20Architecture%20Inquiry"
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-white text-zinc-900 text-xs font-semibold hover:bg-zinc-100 transition-colors"
               >
                 <Mail className="w-4 h-4" />
-                <span>nihilpal@gmail.com</span>
+                <span>Email Me</span>
               </a>
-              <a
-                href="https://www.linkedin.com/in/nihil-pal"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-zinc-800 text-white text-xs font-semibold hover:bg-zinc-700 border border-zinc-700 transition-colors"
-              >
-                <span>LinkedIn</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-              </a>
+              <CopyEmailButton />
             </div>
           </div>
         </div>

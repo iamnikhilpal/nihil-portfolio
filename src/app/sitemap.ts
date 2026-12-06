@@ -28,6 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
             changeFrequency: "weekly" as const,
             priority: 0.9,
         },
+        {
+            url: `${baseUrl}/resume/`,
+            lastModified: new Date().toISOString(),
+            changeFrequency: "monthly" as const,
+            priority: 0.7,
+        },
         ...blogUrls,
     ];
 }
